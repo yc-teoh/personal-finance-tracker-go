@@ -4,13 +4,16 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"personal-finance-tracker-go/controllers"
+	"personal-finance-tracker-go/initializers"
+	"personal-finance-tracker-go/middlewares"
 
 	"github.com/gin-gonic/gin"
 )
 
-// func init() {
-// 	// initializers.ConnectDb()
-// }
+func init() {
+	initializers.ConnectDB()
+}
 
 func main() {
 	if os.Getenv("GIN_MODE") == "" {
@@ -28,6 +31,13 @@ func main() {
 	r.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
+
+	// Users
+	r.POST("/auth/signup", controllers.CreateUser)
+	r.POST("/auth/login", controllers.Login)
+	r.GET("/user/profile", middlewares.CheckAuth, controllers.GetUserProfile)
+
+	r.Run()
 
 	// API Group
 	// TODO: Will be done later on.
