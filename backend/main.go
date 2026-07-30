@@ -1,13 +1,19 @@
 package main
 
 import (
-	"context"
 	"log"
 	"net/http"
 	"os"
+	"personal-finance-tracker-go/controllers"
+	"personal-finance-tracker-go/initializers"
+	"personal-finance-tracker-go/middlewares"
+
 	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+func init() {
+	initializers.ConnectDB()
+}
 
 func main() {
 	if os.Getenv("GIN_MODE") == "" {
@@ -26,6 +32,13 @@ func main() {
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
 
+	// Users
+	r.POST("/auth/signup", controllers.CreateUser)
+	r.POST("/auth/login", controllers.Login)
+	r.GET("/user/profile", middlewares.CheckAuth, controllers.GetUserProfile)
+
+	r.Run()
+
 	// API Group
 	// TODO: Will be done later on.
 
@@ -38,18 +51,4 @@ func main() {
 	if err := r.Run(":" + port); err != nil {
 		log.Fatal("Failed to start server:", err)
 	}
-
-	// ------ DATABASE ------
-
-	// Required for `pgxpool` to pass down contexts.
-	ctx := context.Background()
-
-	// dbpool, err := pgxpool.New(context.Background(), os.Getenv("DATABASE_URL"))
-	dbpool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
-
-	if err != nil {
-		log.Fatal("Unable to connect to connection pool:", err)
-	}
-
-	defer dbpool.Close()
 }

@@ -15,6 +15,8 @@ services:
     image: postgres:18-alpine
     env_file:
       - ./backend/.env
+    ports:
+      - "6543:5432" # Port '6543' is meant for connection with database clients from the host OS.
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

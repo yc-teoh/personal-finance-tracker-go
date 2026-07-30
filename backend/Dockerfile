@@ -16,15 +16,30 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
   -ldflags="-s -w"\
   -o /server
 
-# Stage 2: Minimal production image
-FROM scratch
+# Build a static library for database migrations
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
+  -o /app/bin/migrate ./migrate
+
+# Stage 2: Production image with shell access.
+FROM alpine:3.24 AS runtime
+
+RUN apk --no-cache add ca-certificates tzdata
+
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
 # CA certificates for outbound HTTPS calls
-# COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 
 # Copy the binary
 COPY --from=build /server /server
 
+# Database migrations
+COPY --from=build /app/bin/migrate .
+
+COPY entrypoint.sh .
+RUN chmod +x entrypoint.sh
+
+USER appuser
 EXPOSE 8080
 
-ENTRYPOINT ["/server"]
+ENTRYPOINT ["./entrypoint.sh"]
