@@ -22,12 +22,14 @@ func CheckAuth(c *gin.Context) {
 		return
 	}
 
-	authToken := strings.Split(authHeader, "")
+	authToken := strings.Split(authHeader, " ")
 	if len(authToken) != 2 || authToken[0] != "Bearer" {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid token format"})
 		c.AbortWithStatus(http.StatusUnauthorized)
 		return
 	}
+
+	// TODO: Validate authToken[1] (JWT itself) to ensure it is genuine and not expired.
 
 	tokenString := authToken[1]
 	/*
