@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 
+	"github.com/pressly/goose/v3"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
@@ -33,4 +34,23 @@ func ConnectDB() {
 
 		fmt.Printf("Database '%s' successfully created!\n", databaseName)
 	}
+
+	// Extract underlying *sql.DB handle required by Goose
+	sqlDB, err := DB.DB()
+	if err != nil {
+		log.Fatalf("Failed to get sql.DB from GORM: %v", err)
+	}
+	defer sqlDB.Close()
+
+	// Set the Goose dialect to Postgres
+	if err := goose.SetDialect("postgres"); err != nil {
+		log.Fatalf("Failed to set goose dialect: %v", err)
+	}
+
+	// Run pending up migrations from migrations folder
+	fmt.Printf("Running database migrations...")
+	if err := goose.Up(sqlDB, "/app/migrations"); err != nil {
+		log.Fatalf("goose up failed: %v", err)
+	}
+	fmt.Printf("Migrations completed. Database ready to use.")
 }

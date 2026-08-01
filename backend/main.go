@@ -11,11 +11,9 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func init() {
-	initializers.ConnectDB()
-}
-
 func main() {
+	initializers.ConnectDB()
+
 	if os.Getenv("GIN_MODE") == "" {
 		gin.SetMode(gin.ReleaseMode)
 	}
