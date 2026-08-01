@@ -40,7 +40,6 @@ func ConnectDB() {
 	if err != nil {
 		log.Fatalf("Failed to get sql.DB from GORM: %v", err)
 	}
-	defer sqlDB.Close()
 
 	// Set the Goose dialect to Postgres
 	if err := goose.SetDialect("postgres"); err != nil {
