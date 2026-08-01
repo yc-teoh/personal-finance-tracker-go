@@ -1,6 +1,6 @@
 FROM golang:1.26-alpine AS build
 
-WORKDIR /
+WORKDIR /app
 
 # Cache Go module downloads
 COPY go.mod go.sum ./
@@ -16,10 +16,6 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
   -ldflags="-s -w"\
   -o /server
 
-# Build a static library for database migrations
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
-  -o /app/bin/migrate ./migrate
-
 # Stage 2: Production image with shell access.
 FROM alpine:3.24 AS runtime
 
@@ -31,10 +27,8 @@ RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 
 # Copy the binary
-COPY --from=build /server /server
-
-# Database migrations
-COPY --from=build /app/bin/migrate .
+COPY --from=build /server /app/server
+COPY --from=build /app/migrations /app/migrations
 
 COPY entrypoint.sh .
 RUN chmod +x entrypoint.sh

@@ -37,6 +37,7 @@ func CreateUser(c *gin.Context) {
 	user := models.User{
 		Username: authInput.Username,
 		Password: string(passwordHash),
+		Status:   "active",
 	}
 
 	initializers.DB.Create(&user)
