@@ -33,6 +33,7 @@ func main() {
 	// Users
 	r.POST("/auth/signup", controllers.CreateUser)
 	r.POST("/auth/login", controllers.Login)
+	r.POST("/auth/logout", middlewares.CheckAuth, controllers.Logout)
 	r.GET("/user/profile", middlewares.CheckAuth, controllers.GetUserProfile)
 
 	r.Run()
