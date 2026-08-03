@@ -2,13 +2,12 @@ package controllers
 
 import (
 	"net/http"
-	"os"
 	"personal-finance-tracker-go/initializers"
+	"personal-finance-tracker-go/middlewares"
 	"personal-finance-tracker-go/models"
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -66,21 +65,19 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	// Generate JWT (JSON Web Token) with payload containing user's ID and 24-hour expiration time.
-	generateToken := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"id":  userFound.ID,
-		"exp": time.Now().Add(time.Hour * 24).Unix(),
-	})
-
-	token, err := generateToken.SignedString([]byte(os.Getenv("SECRET")))
-
+	token, err := middlewares.GenerateOpaqueToken()
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "failed to generate token"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate token"})
+		return
 	}
 
-	c.JSON(200, gin.H{
-		"token": token,
-	})
+	initializers.DB.Model(&userFound).Updates(
+		map[string]interface{}{
+			"auth_token":     token,
+			"last_active_at": time.Now(),
+		})
+
+	c.JSON(200, gin.H{"auth_token": token})
 }
 
 func GetUserProfile(c *gin.Context) {
@@ -89,4 +86,16 @@ func GetUserProfile(c *gin.Context) {
 	c.JSON(200, gin.H{
 		"user": user,
 	})
+}
+
+func Logout(c *gin.Context) {
+	userValue, _ := c.Get("currentUser")
+	user := userValue.(models.User)
+
+	if err := initializers.DB.Model(&user).Update("auth_token", nil).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to log out"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "logged out successfully"})
 }
