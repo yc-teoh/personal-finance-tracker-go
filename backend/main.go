@@ -36,6 +36,9 @@ func main() {
 	r.POST("/auth/logout", middlewares.CheckAuth, controllers.Logout)
 	r.GET("/user/profile", middlewares.CheckAuth, controllers.GetUserProfile)
 
+	// Accounts
+	r.GET("/accounts", middlewares.CheckAuth, controllers.ListAccounts)
+
 	r.Run()
 
 	// API Group
