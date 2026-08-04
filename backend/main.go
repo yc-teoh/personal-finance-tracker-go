@@ -38,6 +38,7 @@ func main() {
 
 	// Accounts
 	r.GET("/accounts", middlewares.CheckAuth, controllers.ListAccounts)
+	r.POST("/accounts/new", middlewares.CheckAuth, controllers.CreateAccount)
 
 	r.Run()
 
