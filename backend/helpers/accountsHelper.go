@@ -19,7 +19,7 @@ func CheckIfAccountNameExistsForCreate(c *gin.Context, userID uint64, name strin
 	}
 
 	if err != gorm.ErrRecordNotFound {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "something went wrong"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return true
 	}
 
@@ -28,7 +28,7 @@ func CheckIfAccountNameExistsForCreate(c *gin.Context, userID uint64, name strin
 
 func CheckIfAccountNameExistsForUpdate(c *gin.Context, userID uint64, name string, excludeID uint64) bool {
 	var existing models.Account
-	err := initializers.DB.Where("user_id = ? AND name = ?", userID, name, excludeID).First(&existing).Error
+	err := initializers.DB.Where("user_id = ? AND name = ? AND id != ?", userID, name, excludeID).First(&existing).Error
 
 	if err == nil {
 		c.JSON(http.StatusConflict, gin.H{"error": "you already have an account with the same name"})
@@ -36,7 +36,7 @@ func CheckIfAccountNameExistsForUpdate(c *gin.Context, userID uint64, name strin
 	}
 
 	if err != gorm.ErrRecordNotFound {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "something went wrong"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return true
 	}
 

@@ -1,12 +1,14 @@
 package controllers
 
 import (
+	"errors"
 	"net/http"
 	"personal-finance-tracker-go/helpers"
 	"personal-finance-tracker-go/initializers"
 	"personal-finance-tracker-go/models"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 type CreateAccountInput struct {
@@ -62,16 +64,26 @@ func CreateAccount(c *gin.Context) {
 	initializers.DB.Create(&account)
 
 	// TODO: Add race condition check for name-already-exist scenario.
-
 	c.JSON(http.StatusOK, gin.H{"data": account})
 }
 
 func UpdateAccount(c *gin.Context) {
-	// TODO: Figure a way to grab the ID first, so the right account can be updated.
-
 	currentUser, ok := helpers.GetCurrentUser(c)
 	if !ok {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	id := c.Param("id")
+
+	var account models.Account
+	if err := initializers.DB.Where("id = ? AND user_id = ?", id, currentUser.ID).First(&account).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "account does not exist"})
+		} else {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		}
+
 		return
 	}
 
@@ -81,7 +93,7 @@ func UpdateAccount(c *gin.Context) {
 		return
 	}
 
-	account := models.Account{
+	account = models.Account{
 		Name:   accountInput.Name,
 		Status: accountInput.Status,
 	}
@@ -90,7 +102,10 @@ func UpdateAccount(c *gin.Context) {
 		return
 	}
 
-	initializers.DB.Save(&account)
+	if err := initializers.DB.Where("id = ? ", id).Updates(&account).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update account"})
+		return
+	}
 
 	// TODO: Add race condition check for name-already-exist scenario.
 
