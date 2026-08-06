@@ -16,8 +16,7 @@ type CreateAccountInput struct {
 }
 
 type UpdateAccountInput struct {
-	Name   string `json:"name" binding:"required"`
-	Status string `json:"status" binding:"required"`
+	Name string `json:"name" binding:"required"`
 }
 
 func ListAccounts(c *gin.Context) {
@@ -29,7 +28,7 @@ func ListAccounts(c *gin.Context) {
 
 	var accounts []models.Account
 
-	result := initializers.DB.Where("user_id = ?", currentUser.ID).Find(&accounts)
+	result := initializers.DB.Where("user_id = ? AND status != ?", currentUser.ID, "active").Find(&accounts)
 	if result.Error != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to fetch accounts"})
 		return
@@ -92,16 +91,13 @@ func UpdateAccount(c *gin.Context) {
 		return
 	}
 
-	account = models.Account{
-		Name:   accountInput.Name,
-		Status: accountInput.Status,
-	}
-
 	if helpers.CheckIfAccountNameExistsForUpdate(c, currentUser.ID, accountInput.Name, account.ID) {
 		return
 	}
 
-	if err := initializers.DB.Where("id = ? ", id).Updates(&account).Error; err != nil {
+	account.Name = accountInput.Name
+
+	if err := initializers.DB.Save(&account).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update account"})
 		return
 	}
@@ -119,7 +115,7 @@ func RemoveAccount(c *gin.Context) {
 	id := c.Param("id")
 
 	var account models.Account
-	query := initializers.DB.Where("id = ? AND user_id = ? AND status != ?", id, currentUser.ID, "inactive")
+	query := initializers.DB.Model(&models.Account{}).Where("id = ? AND user_id = ? AND status != ?", id, currentUser.ID, "inactive")
 	if err := query.First(&account).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "account does not exist"})
@@ -129,11 +125,9 @@ func RemoveAccount(c *gin.Context) {
 		return
 	}
 
-	account = models.Account{
-		Status: "inactive",
-	}
+	account.Status = "inactive"
 
-	if err := initializers.DB.Where("id = ? ", id).Updates(&account).Error; err != nil {
+	if err := initializers.DB.Save(&account).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to remove account"})
 		return
 	}

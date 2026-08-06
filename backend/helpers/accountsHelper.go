@@ -11,7 +11,7 @@ import (
 
 func CheckIfAccountNameExistsForCreate(c *gin.Context, userID uint64, name string) bool {
 	var existing models.Account
-	err := initializers.DB.Where("user_id = ? AND name = ?", userID, name).First(&existing).Error
+	err := initializers.DB.Where("user_id = ? AND name = ? AND status = ?", userID, name, "active").First(&existing).Error
 
 	if err == nil {
 		c.JSON(http.StatusConflict, gin.H{"error": "you already have an account with the same name"})
@@ -28,7 +28,7 @@ func CheckIfAccountNameExistsForCreate(c *gin.Context, userID uint64, name strin
 
 func CheckIfAccountNameExistsForUpdate(c *gin.Context, userID uint64, name string, excludeID uint64) bool {
 	var existing models.Account
-	err := initializers.DB.Where("user_id = ? AND name = ? AND id != ?", userID, name, excludeID).First(&existing).Error
+	err := initializers.DB.Where("user_id = ? AND name = ? AND id != ? AND status = ?", userID, name, excludeID, "active").First(&existing).Error
 
 	if err == nil {
 		c.JSON(http.StatusConflict, gin.H{"error": "you already have an account with the same name"})
