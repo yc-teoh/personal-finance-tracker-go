@@ -40,6 +40,7 @@ func main() {
 	r.GET("/accounts", middlewares.CheckAuth, controllers.ListAccounts)
 	r.POST("/accounts/new", middlewares.CheckAuth, controllers.CreateAccount)
 	r.PATCH("/accounts/:id/update", middlewares.CheckAuth, controllers.UpdateAccount)
+	r.PATCH("/accounts/:id/remove", middlewares.CheckAuth, controllers.RemoveAccount)
 
 	r.Run()
 

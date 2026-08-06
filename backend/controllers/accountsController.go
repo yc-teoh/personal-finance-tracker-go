@@ -63,7 +63,6 @@ func CreateAccount(c *gin.Context) {
 
 	initializers.DB.Create(&account)
 
-	// TODO: Add race condition check for name-already-exist scenario.
 	c.JSON(http.StatusOK, gin.H{"data": account})
 }
 
@@ -107,7 +106,37 @@ func UpdateAccount(c *gin.Context) {
 		return
 	}
 
-	// TODO: Add race condition check for name-already-exist scenario.
+	c.JSON(http.StatusOK, gin.H{"data": account})
+}
+
+func RemoveAccount(c *gin.Context) {
+	currentUser, ok := helpers.GetCurrentUser(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	id := c.Param("id")
+
+	var account models.Account
+	query := initializers.DB.Where("id = ? AND user_id = ? AND status != ?", id, currentUser.ID, "inactive")
+	if err := query.First(&account).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "account does not exist"})
+		} else {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		}
+		return
+	}
+
+	account = models.Account{
+		Status: "inactive",
+	}
+
+	if err := initializers.DB.Where("id = ? ", id).Updates(&account).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to remove account"})
+		return
+	}
 
 	c.JSON(http.StatusOK, gin.H{"data": account})
 }
