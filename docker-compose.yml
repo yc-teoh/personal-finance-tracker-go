@@ -29,11 +29,18 @@ services:
     build:
       context: ./frontend/
       dockerfile: Dockerfile
+      target: dev
     env_file:
       - ./frontend/.env
     ports:
       - "3000:3000"
     restart: unless-stopped
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next # keeps the build cache container-side
+    depends_on:
+      - backend
 
 volumes:
   pgdata:

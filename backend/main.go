@@ -7,6 +7,7 @@ import (
 	"personal-finance-tracker-go/controllers"
 	"personal-finance-tracker-go/initializers"
 	"personal-finance-tracker-go/middlewares"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -22,7 +23,7 @@ func main() {
 
 	// Root route
 	r.GET("/", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"message": "Hello from Gin!"})
+		c.JSON(http.StatusOK, gin.H{"message": getGreetings()})
 	})
 
 	// Health check endpoint
@@ -55,5 +56,23 @@ func main() {
 	log.Printf("Starting Gin server on port %s", port)
 	if err := r.Run(":" + port); err != nil {
 		log.Fatal("Failed to start server:", err)
+	}
+}
+
+func getGreetings() string {
+	loc := time.FixedZone("MYT", 8*60*60)
+	currentTime := time.Now().In(loc).Hour()
+
+	switch {
+	case currentTime >= 0 && currentTime < 6:
+		return "Good night!"
+	case currentTime >= 6 && currentTime < 12:
+		return "Good morning!"
+	case currentTime >= 12 && currentTime < 17:
+		return "Good afternoon!"
+	case currentTime >= 17 && currentTime <= 23:
+		return "Good evening!"
+	default:
+		return "Good day!"
 	}
 }
