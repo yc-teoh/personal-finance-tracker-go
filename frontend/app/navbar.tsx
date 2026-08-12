@@ -62,9 +62,7 @@ export default function Navbar() {
           >
             <ul className="flex flex-col h-full gap-4 p-4">
               <li className="mt-4">
-                <a href="#" className="font-medium text-zinc-950">
-                  Login/Register
-                </a>
+                <Link href={`/login`}>Login/Register</Link>
               </li>
             </ul>
           </div>
@@ -73,9 +71,7 @@ export default function Navbar() {
           <div className="hidden lg:block">
             <ul className="flex flex-col gap-2 mt-2 mb-4 lg:mb-0 lg:mt-0 lg:flex-row lg:items-center lg:gap-6">
               <li>
-                <a href="#" className="font-medium text-zinc-950">
-                  Login/Register
-                </a>
+                <Link href={`/login`}>Login/Register</Link>
               </li>
             </ul>
           </div>
