@@ -43,6 +43,9 @@ func main() {
 	r.PATCH("/accounts/:id/update", middlewares.CheckAuth, controllers.UpdateAccount)
 	r.PATCH("/accounts/:id/remove", middlewares.CheckAuth, controllers.RemoveAccount)
 
+	// Transactions
+	r.GET("/account/:id", middlewares.CheckAuth, controllers.ListTransactions)
+
 	r.Run()
 
 	// API Group
